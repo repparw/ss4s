@@ -8,12 +8,14 @@ void SS4S_FeedGuardInit(SS4S_FeedGuard *g) {
     g->drained = SS4S_CondCreate();
     g->instance = NULL;
     g->in_flight = 0;
+    g->waiters = 0;
     g->exclusive = false;
 }
 
 void SS4S_FeedGuardDeinit(SS4S_FeedGuard *g) {
     assert(g->instance == NULL);
     assert(g->in_flight == 0);
+    assert(g->waiters == 0);
     assert(!g->exclusive);
     SS4S_CondDestroy(g->drained);
     SS4S_MutexDestroy(g->mutex);
@@ -45,7 +47,7 @@ void *SS4S_FeedGuardAcquire(SS4S_FeedGuard *g) {
 void SS4S_FeedGuardRelease(SS4S_FeedGuard *g) {
     SS4S_MutexLockEx(g->mutex, NULL);
     assert(g->in_flight > 0);
-    if (--g->in_flight == 0) {
+    if (--g->in_flight == 0 && g->waiters > 0) {
         SS4S_CondBroadcast(g->drained);
     }
     SS4S_MutexUnlockEx(g->mutex, NULL);
@@ -56,7 +58,9 @@ void *SS4S_FeedGuardClose(SS4S_FeedGuard *g) {
     /* Serialize with any in-progress exclusive op so we don't yank the
      * instance out from under it. */
     while (g->exclusive) {
+        g->waiters++;
         SS4S_CondWait(g->drained, g->mutex);
+        g->waiters--;
     }
     void *inst = g->instance;
     if (inst == NULL) {
@@ -65,7 +69,9 @@ void *SS4S_FeedGuardClose(SS4S_FeedGuard *g) {
     }
     g->instance = NULL;
     while (g->in_flight > 0) {
+        g->waiters++;
         SS4S_CondWait(g->drained, g->mutex);
+        g->waiters--;
     }
     SS4S_MutexUnlockEx(g->mutex, NULL);
     return inst;
@@ -75,7 +81,9 @@ void *SS4S_FeedGuardBeginExclusive(SS4S_FeedGuard *g) {
     SS4S_MutexLockEx(g->mutex, NULL);
     /* Only one exclusive op at a time. */
     while (g->exclusive) {
+        g->waiters++;
         SS4S_CondWait(g->drained, g->mutex);
+        g->waiters--;
     }
     if (g->instance == NULL) {
         SS4S_MutexUnlockEx(g->mutex, NULL);
@@ -86,7 +94,9 @@ void *SS4S_FeedGuardBeginExclusive(SS4S_FeedGuard *g) {
      * to finish. New Acquires from here on return NULL because
      * exclusive is now true. */
     while (g->in_flight > 0) {
+        g->waiters++;
         SS4S_CondWait(g->drained, g->mutex);
+        g->waiters--;
     }
     void *inst = g->instance;
     SS4S_MutexUnlockEx(g->mutex, NULL);

@@ -30,6 +30,27 @@ ss4s_add_test(initialization SOURCES test_initialization.c)
 
 ss4s_add_test(feed_guard SOURCES test_feed_guard.c)
 
+add_executable(ss4s_test_feed_guard_broadcast test_feed_guard_broadcast.c ../src/feed_guard.c)
+add_test(feed_guard_broadcast ss4s_test_feed_guard_broadcast)
+target_include_directories(ss4s_test_feed_guard_broadcast PRIVATE ${TEST_INCLUDES})
+target_link_libraries(ss4s_test_feed_guard_broadcast PRIVATE ${TEST_LIBRARIES})
+set_tests_properties(feed_guard_broadcast PROPERTIES SKIP_RETURN_CODE 127)
+
+if (TARGET ss4s-module-ndl-webos5)
+    add_executable(ss4s_test_ndl_webos5_audio
+            test_ndl_webos5_audio.c
+            ../modules/webos/ndl/webos5/ndl_audio.c)
+    add_test(ndl_webos5_audio ss4s_test_ndl_webos5_audio)
+    target_include_directories(ss4s_test_ndl_webos5_audio PRIVATE
+            ${TEST_INCLUDES}
+            ${CMAKE_CURRENT_SOURCE_DIR}/../modules/webos/ndl/webos5
+            ${CMAKE_CURRENT_SOURCE_DIR}/../modules/interface/include)
+    target_include_directories(ss4s_test_ndl_webos5_audio SYSTEM PRIVATE ${NDL_DIRECTMEDIA_INCLUDE_DIRS})
+    target_compile_definitions(ss4s_test_ndl_webos5_audio PRIVATE NDL_DIRECTMEDIA_API_VERSION=2 _GNU_SOURCE)
+    target_link_libraries(ss4s_test_ndl_webos5_audio PRIVATE ${TEST_LIBRARIES} dl)
+    set_tests_properties(ndl_webos5_audio PROPERTIES SKIP_RETURN_CODE 127)
+endif ()
+
 ss4s_add_test(video_concurrent_lifecycle_dummy SOURCES test_video_concurrent_lifecycle.c ARGS dummy)
 
 ss4s_add_test(pcm_playback_sdl SOURCES test_pcm_playback.c ARGS sdl)

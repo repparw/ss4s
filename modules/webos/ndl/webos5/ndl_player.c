@@ -52,12 +52,14 @@ static SS4S_PlayerContext *CreatePlayerContext(SS4S_Player *player) {
     assert(ActivatePlayerContext == NULL);
     SS4S_PlayerContext *created = calloc(1, sizeof(SS4S_PlayerContext));
     created->player = player;
+    pthread_mutex_init(&created->opusFixLock, NULL);
     ActivatePlayerContext = created;
     return created;
 }
 
 static void DestroyPlayerContext(SS4S_PlayerContext *context) {
     UnloadMedia(context);
+    pthread_mutex_destroy(&context->opusFixLock);
     free(context);
     assert(context == ActivatePlayerContext);
     ActivatePlayerContext = NULL;

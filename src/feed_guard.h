@@ -46,6 +46,7 @@ typedef struct SS4S_FeedGuard {
     SS4S_Cond *drained;
     void *instance;
     int in_flight;
+    int waiters;
     bool exclusive;
 } SS4S_FeedGuard;
 
