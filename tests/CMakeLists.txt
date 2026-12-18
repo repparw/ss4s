@@ -32,10 +32,6 @@ ss4s_add_test(feed_guard SOURCES test_feed_guard.c)
 
 ss4s_add_test(video_concurrent_lifecycle_dummy SOURCES test_video_concurrent_lifecycle.c ARGS dummy)
 
-ss4s_add_test(video_stats_enabled_dummy SOURCES test_video_stats_enabled.c ARGS dummy LIBRARIES ss4s-module-api)
-
-ss4s_add_test(video_stats_enabled_ndl_webos5 SOURCES test_video_stats_enabled.c ARGS ndl-webos5 LIBRARIES ss4s-module-api)
-
 ss4s_add_test(ndl_pts SOURCES test_ndl_pts.c)
 target_include_directories(${SS4S_TEST_CASE} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../modules/webos/ndl/webos5)
 

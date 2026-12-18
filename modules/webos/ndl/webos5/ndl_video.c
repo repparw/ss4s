@@ -84,18 +84,14 @@ static SS4S_VideoFeedResult FeedVideo(SS4S_VideoInstance *instance, const unsign
                             NDL_DirectMediaGetError());
         return SS4S_VIDEO_FEED_ERROR;
     }
-    if (SS4S_LibraryVideoStatsEnabled(SS4S_NDL_webOS5_Lib, context->player)) {
-        uint64_t now = GetTimeUs();
-        int renderBufferLength = 0;
-        if (context->lastFrameTime > 0 && NDL_DirectVideoGetRenderBufferLength(&renderBufferLength) == 0) {
-            float bufLen = renderBufferLength > 0 ? (float) renderBufferLength : 0.5f;
-            float latency = bufLen * (float) (now - context->lastFrameTime);
-            SS4S_NDL_webOS5_Lib->VideoStats.ReportFrame(context->player, (int) latency);
-        }
-        context->lastFrameTime = now;
-    } else {
-        context->lastFrameTime = 0;
+    uint64_t now = GetTimeUs();
+    int renderBufferLength = 0;
+    if (context->lastFrameTime > 0 && NDL_DirectVideoGetRenderBufferLength(&renderBufferLength) == 0) {
+        float bufLen = renderBufferLength > 0 ? (float) renderBufferLength : 0.5f;
+        float latency = bufLen * (float) (now - context->lastFrameTime);
+        SS4S_NDL_webOS5_Lib->VideoStats.ReportFrame(context->player, (int) latency);
     }
+    context->lastFrameTime = now;
     return SS4S_VIDEO_FEED_OK;
 }
 

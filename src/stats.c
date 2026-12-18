@@ -3,7 +3,6 @@
 #include <time.h>
 #include <assert.h>
 
-#include "ss4s/stats.h"
 #include "stats.h"
 
 /* BeginFrame returns a 32-bit token that encodes the slot index in
@@ -37,11 +36,6 @@ void SS4S_StatsCounterDeinit(SS4S_StatsCounter *counter) {
     counter->index = 0;
 }
 
-void SS4S_StatsCounterReset(SS4S_StatsCounter *counter) {
-    counter->index = 0;
-    counter->size = 0;
-}
-
 uint32_t SS4S_StatsCounterBeginFrame(SS4S_StatsCounter *counter) {
     size_t index = NextIndex(counter);
     counter->index = index;
@@ -56,9 +50,6 @@ uint32_t SS4S_StatsCounterBeginFrame(SS4S_StatsCounter *counter) {
 }
 
 void SS4S_StatsCounterEndFrame(SS4S_StatsCounter *counter, uint32_t beginFrameResult) {
-    if (beginFrameResult == SS4S_VIDEO_STATS_NO_TOKEN) {
-        return;
-    }
     size_t index = beginFrameResult & STATS_INDEX_MASK;
     if (index >= counter->capacity) {
         return;
@@ -117,5 +108,5 @@ size_t NextIndex(const SS4S_StatsCounter *counter) {
 static uint64_t GetTimeUs() {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t) ts.tv_sec * 1000000 + (uint64_t) ts.tv_nsec / 1000;
+    return ts.tv_sec * 1000000 + ts.tv_nsec / 1000;
 }

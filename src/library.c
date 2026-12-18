@@ -43,7 +43,6 @@ int SS4S_Init(int argc, char *argv[], const SS4S_Config *config) {
     SS4S_LibContext.VideoStats.BeginFrame = SS4S_VideoStatsBeginFrame;
     SS4S_LibContext.VideoStats.EndFrame = SS4S_VideoStatsEndFrame;
     SS4S_LibContext.VideoStats.ReportFrame = SS4S_VideoStatsReportFrame;
-    SS4S_LibContext.VideoStats.IsEnabled = SS4S_VideoStatsIsEnabled;
     SS4S_Module module;
     if (config->audioDriver != NULL) {
         SS4S_Log(SS4S_LogLevelInfo, "Audio", "Opening driver %s", config->audioDriver);
@@ -118,44 +117,21 @@ const char *SS4S_GetVideoModuleName() {
     return States.Video.ModuleName;
 }
 
-bool SS4S_VideoStatsIsEnabled(SS4S_Player *player) {
-    return VideoStatsFlagLoad(&player->stats.videoEnabled);
-}
-
-// Serialize counter updates with the setter and recheck after waiting for the mutex.
-static bool LockVideoStats(SS4S_Player *player) {
-    if (!SS4S_VideoStatsIsEnabled(player)) {
-        return false;
-    }
-    SS4S_MutexLockEx(player->mutex, NULL);
-    if (!SS4S_VideoStatsIsEnabled(player)) {
-        SS4S_MutexUnlockEx(player->mutex, NULL);
-        return false;
-    }
-    return true;
-}
-
 uint32_t SS4S_VideoStatsBeginFrame(SS4S_Player *player) {
-    if (!LockVideoStats(player)) {
-        return SS4S_VIDEO_STATS_NO_TOKEN;
-    }
+    SS4S_MutexLockEx(player->mutex, NULL);
     uint32_t result = SS4S_StatsCounterBeginFrame(&player->stats.video);
     SS4S_MutexUnlockEx(player->mutex, NULL);
     return result;
 }
 
 void SS4S_VideoStatsEndFrame(SS4S_Player *player, uint32_t beginFrameResult) {
-    if (beginFrameResult == SS4S_VIDEO_STATS_NO_TOKEN || !LockVideoStats(player)) {
-        return;
-    }
+    SS4S_MutexLockEx(player->mutex, NULL);
     SS4S_StatsCounterEndFrame(&player->stats.video, beginFrameResult);
     SS4S_MutexUnlockEx(player->mutex, NULL);
 }
 
 void SS4S_VideoStatsReportFrame(SS4S_Player *player, uint32_t latencyUs) {
-    if (!LockVideoStats(player)) {
-        return;
-    }
+    SS4S_MutexLockEx(player->mutex, NULL);
     SS4S_StatsCounterReportFrame(&player->stats.video, latencyUs);
     SS4S_MutexUnlockEx(player->mutex, NULL);
 }
